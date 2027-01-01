@@ -77,20 +77,17 @@ function toSrtTimestamp(seconds: number, vtt = false): string {
   return `${p2(hrs)}:${p2(mins)}:${p2(secs)}${sep}${p3(ms)}`;
 }
 
-function parseTimestamp(str: string): number {
+function parseTimestamp(str: string): number | null {
   const clean = str.trim().replace(',', '.');
   const parts = clean.split(':');
-  if (parts.length === 3) {
-    return (
-      parseFloat(parts[0]) * 3600 +
-      parseFloat(parts[1]) * 60 +
-      parseFloat(parts[2])
-    );
+  if (parts.length !== 2 && parts.length !== 3) return null;
+  if (!parts.every((p) => /^\d+(?:\.\d+)?$/.test(p))) return null;
+  const nums = parts.map((p) => Number.parseFloat(p));
+  if (!nums.every((n) => Number.isFinite(n) && n >= 0)) return null;
+  if (nums.length === 3) {
+    return nums[0] * 3600 + nums[1] * 60 + nums[2];
   }
-  if (parts.length === 2) {
-    return parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
-  }
-  return 0;
+  return nums[0] * 60 + nums[1];
 }
 
 export function exportCaptionsAsSRT(clips: TimelineClip[]): string {
@@ -148,13 +145,22 @@ export function parseSubtitleFile(raw: string): ParsedCaptionCue[] {
     const timeLineIndex = lines.findIndex((l) => l.includes('-->'));
     if (timeLineIndex === -1) continue;
     const [startRaw, endRaw] = lines[timeLineIndex].split('-->');
+    if (!startRaw || !endRaw) continue;
     const startTime = parseTimestamp(startRaw);
-    const endTime = parseTimestamp(endRaw.split(/\s+/)[0]);
+    const endTime = parseTimestamp(endRaw.trim().split(/\s+/)[0]);
     const text = lines
       .slice(timeLineIndex + 1)
       .join('\n')
       .replace(/<[^>]+>/g, '');
-    if (text && endTime > startTime) {
+    if (
+      text &&
+      startTime !== null &&
+      endTime !== null &&
+      Number.isFinite(startTime) &&
+      Number.isFinite(endTime) &&
+      startTime >= 0 &&
+      endTime > startTime
+    ) {
       cues.push({ startTime, duration: Math.max(0.4, endTime - startTime), text });
     }
   }
