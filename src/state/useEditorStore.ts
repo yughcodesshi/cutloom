@@ -399,6 +399,7 @@ export function useEditorStore() {
     canRedo: state.future.length > 0,
     clipboardSize: state.clipboard.length,
     lastSavedAt: state.lastSavedAt,
+    isSaving: state.project.updatedAt > state.lastSavedAt,
     mutate,
     selectClips,
     undo,

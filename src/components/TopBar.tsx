@@ -20,6 +20,8 @@ interface TopBarProps {
   fps: number;
   canUndo: boolean;
   canRedo: boolean;
+  isSaving: boolean;
+  lastSavedAt: number;
   onRenameProject: (name: string) => void;
   onChangeAspect: (ar: AspectRatio) => void;
   onUndo: () => void;
@@ -38,6 +40,8 @@ export function TopBar({
   fps,
   canUndo,
   canRedo,
+  isSaving,
+  lastSavedAt,
   onRenameProject,
   onChangeAspect,
   onUndo,
@@ -182,10 +186,11 @@ export function TopBar({
 
         <span
           className="hidden items-center gap-1.5 text-[11px] text-[#8a8a93] md:inline-flex"
-          title="Auto-saved locally in browser storage"
+          title={isSaving ? 'Saving locally in browser storage' : `Last saved ${new Date(lastSavedAt).toLocaleString()}`}
+          aria-live="polite"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#4cc38a]" />
-          <span>Saved</span>
+          <span className={`h-1.5 w-1.5 rounded-full ${isSaving ? 'bg-[#efb45b]' : 'bg-[#4cc38a]'}`} />
+          <span>{isSaving ? 'Saving…' : 'Saved'}</span>
         </span>
       </div>
 
