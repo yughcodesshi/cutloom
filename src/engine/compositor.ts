@@ -25,7 +25,9 @@ export function getOrCreateVideoElement(
     el.src = url;
     el.crossOrigin = 'anonymous';
     el.playsInline = true;
-    el.muted = true; // Audio routed separately or synced when unmuted
+    // Keep the embedded audio track available during preview playback. The editor's
+    // synthesized audio scheduler handles standalone audio clips separately.
+    el.muted = false;
     el.preload = 'auto';
     el.load();
     videoElements.set(assetId, el);
@@ -72,6 +74,8 @@ export function syncVideoElements(
     const asset = project.assets.find((a) => a.id === assetId);
     if (!asset || asset.source !== 'local' || !asset.url) continue;
     const video = getOrCreateVideoElement(assetId, asset.url);
+    const track = project.tracks.find((t) => t.id === clip.trackId);
+    video.muted = Boolean(clip.muted || track?.muted);
     video.playbackRate = clamp(clip.speed, 0.25, 4);
 
     if (isPlaying) {
