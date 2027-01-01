@@ -45,6 +45,14 @@ src/
   components/           Studio UI panels, timeline, inspector, preview stage, and modals
 ```
 
+## Claiming issues
+
+To avoid duplicate pull requests and give more newcomers a chance to contribute:
+
+- **Comment on an issue** before starting work so others know it is being worked on.
+- **One `good first issue` per contributor** at a time — once your PR is merged, feel free to pick up another.
+- If a PR targets an issue already fixed or superseded, we will credit your effort and close the duplicate politely.
+
 ## Guidelines
 
 1. **Stay local-first**: Do not add telemetry, mandatory accounts, or cloud upload dependencies.
