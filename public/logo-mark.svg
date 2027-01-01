@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#141416" />
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" stroke="#ededef" stroke-opacity="0.1" stroke-width="1.5" />
+  <!-- Upper film ribbon -->
+  <path d="M15 19H38.5L31 32H11L15 19Z" fill="#ededef" />
+  <!-- Lower woven ribbon -->
+  <path d="M33 32H53L49 45H25.5L33 32Z" fill="#ededef" />
+  <!-- Precision diagonal splice blade -->
+  <path d="M44.5 14L19.5 50" stroke="#ef5b3a" stroke-width="4" stroke-linecap="round" />
+  <!-- Sprocket tally notch -->
+  <circle cx="48" cy="19" r="2.5" fill="#ef5b3a" />
+</svg>

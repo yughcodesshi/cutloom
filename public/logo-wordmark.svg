@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 48" fill="none">
+  <rect x="2" y="2" width="44" height="44" rx="10" fill="#141416" stroke="#ededef" stroke-opacity="0.1" stroke-width="1" />
+  <path d="M11 15H28.5L23 24H8.5L11 15Z" fill="#ededef" />
+  <path d="M25 24H39.5L37 33H19.5L25 24Z" fill="#ededef" />
+  <path d="M33 11.5L15 36.5" stroke="#ef5b3a" stroke-width="2.8" stroke-linecap="round" />
+  <circle cx="36" cy="15" r="1.8" fill="#ef5b3a" />
+  <text x="58" y="31" fill="#ededef" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="600" letter-spacing="-0.03em">Cutloom</text>
+</svg>
