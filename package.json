@@ -24,5 +24,25 @@
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
-  }
+  },
+  "homepage": "https://yughcodesshi.github.io/cutloom/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yughcodesshi/cutloom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yughcodesshi/cutloom/issues"
+  },
+  "keywords": [
+    "video-editor",
+    "open-source",
+    "local-first",
+    "canvas",
+    "web-audio",
+    "timeline",
+    "react",
+    "typescript",
+    "captions",
+    "mediarecorder"
+  ]
 }
