@@ -647,22 +647,37 @@ export function TimelinePanel({
 
                     <div className="flex shrink-0 items-center gap-0.5">
                       {track.type === 'audio' ? (
-                        <button
-                          type="button"
-                          onClick={() => onUpdateTrack(track.id, { muted: !track.muted })}
-                          title={track.muted ? 'Unmute track' : 'Mute track'}
-                          className={`flex h-5 w-5 items-center justify-center rounded ${
-                            track.muted
-                              ? 'text-[#ef5b3a]'
-                              : 'text-[#8a8a93] hover:text-[#ededef]'
-                          }`}
-                        >
-                          {track.muted ? (
-                            <VolumeX className="h-3 w-3" strokeWidth={1.75} />
-                          ) : (
-                            <Volume2 className="h-3 w-3" strokeWidth={1.75} />
-                          )}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateTrack(track.id, { muted: !track.muted })}
+                            title={track.muted ? 'Unmute track' : 'Mute track'}
+                            className={`flex h-5 w-5 items-center justify-center rounded ${
+                              track.muted
+                                ? 'text-[#ef5b3a]'
+                                : 'text-[#8a8a93] hover:text-[#ededef]'
+                            }`}
+                          >
+                            {track.muted ? (
+                              <VolumeX className="h-3 w-3" strokeWidth={1.75} />
+                            ) : (
+                              <Volume2 className="h-3 w-3" strokeWidth={1.75} />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={track.solo}
+                            onClick={() => onUpdateTrack(track.id, { solo: !track.solo })}
+                            title={track.solo ? 'Unsolo track' : 'Solo track'}
+                            className={`flex h-5 w-5 items-center justify-center rounded text-[10px] font-semibold ${
+                              track.solo
+                                ? 'bg-[#4cc38a]/20 text-[#4cc38a]'
+                                : 'text-[#8a8a93] hover:text-[#ededef]'
+                            }`}
+                          >
+                            S
+                          </button>
+                        </>
                       ) : (
                         <button
                           type="button"
