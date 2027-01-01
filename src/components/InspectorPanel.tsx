@@ -53,6 +53,7 @@ function SliderRow({
   unit = '',
   onChange,
   onCommit,
+  defaultValue,
 }: {
   label: string;
   value: number;
@@ -62,9 +63,10 @@ function SliderRow({
   unit?: string;
   onChange: (v: number) => void;
   onCommit?: (v: number) => void;
+  defaultValue?: number;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1" onDoubleClick={() => defaultValue !== undefined && onCommit?.(defaultValue)}>
       <div className="flex items-center justify-between text-[11px]">
         <span className="text-[#a1a1aa]">{label}</span>
         <span className="font-mono text-[#ededef] tabular-nums">
@@ -316,6 +318,7 @@ export function InspectorPanel({
               </div>
               <SliderRow
                 label="Scale"
+                defaultValue={100}
                 value={selectedClip.scale * 100}
                 min={10}
                 max={300}
@@ -325,6 +328,7 @@ export function InspectorPanel({
               />
               <SliderRow
                 label="Position X"
+                defaultValue={0}
                 value={selectedClip.x * 100}
                 min={-100}
                 max={100}
@@ -334,6 +338,7 @@ export function InspectorPanel({
               />
               <SliderRow
                 label="Position Y"
+                defaultValue={0}
                 value={selectedClip.y * 100}
                 min={-100}
                 max={100}
@@ -343,6 +348,7 @@ export function InspectorPanel({
               />
               <SliderRow
                 label="Rotation"
+                defaultValue={0}
                 value={selectedClip.rotation}
                 min={-180}
                 max={180}
@@ -352,6 +358,7 @@ export function InspectorPanel({
               />
               <SliderRow
                 label="Opacity"
+                defaultValue={100}
                 value={selectedClip.opacity * 100}
                 min={0}
                 max={100}
@@ -425,6 +432,7 @@ export function InspectorPanel({
               <span className="text-[11px] font-medium text-[#ededef]">Fade</span>
               <SliderRow
                 label="Fade in"
+                defaultValue={0}
                 value={selectedClip.fadeIn}
                 min={0}
                 max={3}
@@ -435,6 +443,7 @@ export function InspectorPanel({
               />
               <SliderRow
                 label="Fade out"
+                defaultValue={0}
                 value={selectedClip.fadeOut}
                 min={0}
                 max={3}
@@ -490,6 +499,7 @@ export function InspectorPanel({
             </select>
             <SliderRow
               label="Filter intensity"
+              defaultValue={0}
               value={selectedClip.color.filterIntensity}
               min={0}
               max={100}
@@ -500,6 +510,7 @@ export function InspectorPanel({
             <div className="h-px bg-white/[0.08]" />
             <SliderRow
               label="Brightness"
+              defaultValue={0}
               value={selectedClip.color.brightness}
               min={-100}
               max={100}
@@ -508,6 +519,7 @@ export function InspectorPanel({
             />
             <SliderRow
               label="Contrast"
+              defaultValue={0}
               value={selectedClip.color.contrast}
               min={-100}
               max={100}
@@ -516,6 +528,7 @@ export function InspectorPanel({
             />
             <SliderRow
               label="Saturation"
+              defaultValue={0}
               value={selectedClip.color.saturation}
               min={-100}
               max={100}
@@ -524,6 +537,7 @@ export function InspectorPanel({
             />
             <SliderRow
               label="Temperature"
+              defaultValue={0}
               value={selectedClip.color.temperature}
               min={-100}
               max={100}
