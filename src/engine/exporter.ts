@@ -2,6 +2,7 @@ import type { ExportSettings, ProjectState } from '../types/editor';
 import { compositeFrame, getProjectDuration, syncVideoElements } from './compositor';
 import {
   applyEqNodes,
+  decodeLocalAudioBuffer,
   generateSynthBuffer,
   getCachedLocalBuffer,
   getCachedSynthBuffer,
@@ -58,13 +59,17 @@ export async function exportProjectToVideo(
     throw new Error('Could not initialize 2D canvas context for export.');
   }
 
-  // Warm up any synth buffers needed for export
+  // Warm up any synth or local media audio buffers needed for export
   if (settings.includeAudio) {
     for (const clip of project.clips) {
-      if (clip.kind !== 'audio' || clip.muted) continue;
+      const isPlayableAudio =
+        clip.kind === 'audio' || (clip.kind === 'video' && !clip.isFrozenFrame);
+      if (!isPlayableAudio || clip.muted) continue;
       const asset = project.assets.find((a) => a.id === clip.assetId);
       if (asset?.source === 'synth' && asset.synthId) {
         await generateSynthBuffer(asset.synthId, Math.max(14, asset.duration));
+      } else if (asset?.source === 'local' && asset.url && !getCachedLocalBuffer(asset.id)) {
+        await decodeLocalAudioBuffer(asset.id, asset.url);
       }
     }
   }
@@ -85,9 +90,11 @@ export async function exportProjectToVideo(
 
       const hasSolo = project.tracks.some((t) => t.type === 'audio' && t.solo);
       for (const clip of project.clips) {
-        if (clip.kind !== 'audio' || clip.muted) continue;
+        const isPlayableAudio =
+          clip.kind === 'audio' || (clip.kind === 'video' && !clip.isFrozenFrame);
+        if (!isPlayableAudio || clip.muted) continue;
         const track = project.tracks.find((t) => t.id === clip.trackId);
-        if (!track || track.muted || (hasSolo && !track.solo)) continue;
+        if (!track || track.muted || (clip.kind === 'video' && track.hidden) || (hasSolo && !track.solo)) continue;
         const asset = project.assets.find((a) => a.id === clip.assetId);
         if (!asset) continue;
 

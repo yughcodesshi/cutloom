@@ -112,11 +112,13 @@ export function App() {
       const created: AudioBufferSourceNode[] = [];
 
       for (const clip of project.clips) {
-        if (clip.kind !== 'audio' || clip.muted) continue;
+        const isPlayableAudio =
+          clip.kind === 'audio' || (clip.kind === 'video' && !clip.isFrozenFrame);
+        if (!isPlayableAudio || clip.muted) continue;
         const clipEnd = clip.startTime + clip.duration;
         if (clipEnd <= startPos) continue;
         const track = project.tracks.find((t) => t.id === clip.trackId);
-        if (!track || track.muted || (hasSolo && !track.solo)) continue;
+        if (!track || track.muted || (clip.kind === 'video' && track.hidden) || (hasSolo && !track.solo)) continue;
         const asset = project.assets.find((a) => a.id === clip.assetId);
         if (!asset) continue;
 
@@ -327,6 +329,7 @@ export function App() {
           } catch {
             // thumbnail optional
           }
+          const decodedAudio = await decodeLocalAudioBuffer(id, url);
           const asset: MediaAsset = {
             id,
             name: file.name,
@@ -339,6 +342,7 @@ export function App() {
             fileSize: file.size,
             mimeType: file.type,
             thumbnailUrl: thumb,
+            waveform: decodedAudio?.waveform,
           };
           store.addAsset(asset);
           if (dropTime !== undefined) addMediaClipInternal(asset, undefined, dropTime);
