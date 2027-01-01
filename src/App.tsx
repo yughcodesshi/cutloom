@@ -10,6 +10,7 @@ import { TimelinePanel } from './components/TimelinePanel';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { EFFECT_PRESETS, FILTER_PRESETS, type ShapePreset, type TextTemplate } from './data/presets';
+import type { VideoTemplate } from './data/templates';
 import {
   compositeFrame,
   getProjectDuration,
@@ -509,53 +510,109 @@ export function App() {
   };
 
   const handleImportCaptions = (
-    cues: { startTime: number; duration: number; text: string }[]
+    cues: { startTime: number; duration: number; text: string }[],
+    style: CaptionStyleId = 'karaoke'
   ) => {
-    const trackId = findTrackId('text');
-    const defs = getCaptionPresetDefaults('pill');
-    const newClips: TimelineClip[] = cues.map((cue) => ({
-      id: generateId('clip'),
-      trackId,
-      kind: 'text',
-      name: cue.text.slice(0, 20) || 'Caption',
-      startTime: cue.startTime,
-      duration: cue.duration,
-      trimStart: 0,
-      speed: 1,
-      opacity: 1,
-      volume: 1,
-      muted: false,
-      fadeIn: 0,
-      fadeOut: 0,
-      pan: 0,
-      eqPreset: 'flat',
-      x: 0,
-      y: 0.68,
-      scale: 1,
-      rotation: 0,
-      flipH: false,
-      flipV: false,
-      fitMode: 'contain',
-      blendMode: 'source-over',
-      crop: { ...DEFAULT_CROP },
-      color: { ...DEFAULT_COLOR_GRADE },
-      transitionIn: 'none',
-      transitionInDuration: 0,
-      transitionOut: 'none',
-      transitionOutDuration: 0,
-      textStyle: {
-        text: cue.text,
-        ...defs,
-        align: 'center',
-        lineHeight: 1.2,
-        letterSpacing: 0,
-        isCaption: true,
-        captionStyle: 'pill',
-        animationIn: 'fade',
-        animationOut: 'fade',
-      },
+    const defs = getCaptionPresetDefaults(style);
+    store.mutate((p) => {
+      // Find a text track with no time overlap with the incoming cues; otherwise create one
+      const overlapsTrack = (tId: string) =>
+        p.clips.some(
+          (existing) =>
+            existing.trackId === tId &&
+            cues.some(
+              (cue) =>
+                cue.startTime < existing.startTime + existing.duration - 0.02 &&
+                cue.startTime + cue.duration > existing.startTime + 0.02
+            )
+        );
+      let targetTrack = p.tracks.find((t) => t.type === 'text' && !overlapsTrack(t.id));
+      let nextTracks = p.tracks;
+      if (!targetTrack) {
+        const capCount = p.tracks.filter((t) => t.type === 'text').length + 1;
+        targetTrack = {
+          id: generateId('trk'),
+          name: `Captions ${capCount}`,
+          type: 'text',
+          height: 40,
+          muted: false,
+          hidden: false,
+          locked: false,
+          solo: false,
+        };
+        nextTracks = [targetTrack, ...p.tracks];
+      }
+
+      const newClips: TimelineClip[] = cues.map((cue) => ({
+        id: generateId('clip'),
+        trackId: targetTrack.id,
+        kind: 'text',
+        name: cue.text.slice(0, 20) || 'Caption',
+        startTime: cue.startTime,
+        duration: cue.duration,
+        trimStart: 0,
+        speed: 1,
+        opacity: 1,
+        volume: 1,
+        muted: false,
+        fadeIn: 0,
+        fadeOut: 0,
+        pan: 0,
+        eqPreset: 'flat',
+        x: 0,
+        y: 0.66,
+        scale: 1,
+        rotation: 0,
+        flipH: false,
+        flipV: false,
+        fitMode: 'contain',
+        blendMode: 'source-over',
+        crop: { ...DEFAULT_CROP },
+        color: { ...DEFAULT_COLOR_GRADE },
+        transitionIn: 'none',
+        transitionInDuration: 0,
+        transitionOut: 'none',
+        transitionOutDuration: 0,
+        textStyle: {
+          text: cue.text,
+          ...defs,
+          align: 'center',
+          lineHeight: 1.2,
+          letterSpacing: 0,
+          isCaption: true,
+          captionStyle: style,
+          animationIn: 'slide-up',
+          animationOut: 'fade',
+        },
+      }));
+      return { ...p, tracks: nextTracks, clips: [...p.clips, ...newClips] };
+    });
+  };
+
+  const handleApplyCaptionStyleAll = (style: CaptionStyleId) => {
+    const defs = getCaptionPresetDefaults(style);
+    store.mutate((p) => ({
+      ...p,
+      clips: p.clips.map((c) =>
+        c.kind === 'text' && c.textStyle
+          ? { ...c, textStyle: { ...c.textStyle, ...defs, captionStyle: style } }
+          : c
+      ),
     }));
-    store.mutate((p) => ({ ...p, clips: [...p.clips, ...newClips] }));
+    notify(`Applied ${style} style to all captions`, 'accent');
+  };
+
+  const handleApplyTemplate = (tpl: VideoTemplate) => {
+    setIsPlaying(false);
+    const nextProj = tpl.buildProject();
+    store.loadProjectFile(nextProj);
+    setPlayhead(1.0);
+    // Warm up audio synths referenced by the template
+    const synthAssets = nextProj.assets.filter((a) => a.source === 'synth' && a.synthId);
+    synthAssets.forEach((a) => {
+      if (a.synthId) generateSynthBuffer(a.synthId, Math.max(14, a.duration)).catch(() => {});
+    });
+    notify(`Loaded template "${tpl.name}"`, 'accent');
   };
 
   const handleApplyFilter = (preset: FilterPresetId, asLayer: boolean) => {
@@ -988,6 +1045,8 @@ export function App() {
           onAddTextTemplate={handleAddTextTemplate}
           onAddCaptionAtPlayhead={handleAddCaptionAtPlayhead}
           onImportCaptions={handleImportCaptions}
+          onApplyCaptionStyleAll={handleApplyCaptionStyleAll}
+          onApplyTemplate={handleApplyTemplate}
           onSelectClip={(id, seek) => {
             store.selectClips([id]);
             if (seek !== undefined) handleSeek(seek);

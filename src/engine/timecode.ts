@@ -163,12 +163,77 @@ export function parseSubtitleFile(raw: string): ParsedCaptionCue[] {
 
 export function getCaptionPresetDefaults(style: CaptionStyleId) {
   switch (style) {
+    case 'karaoke':
+      return {
+        fontFamily: 'sans' as const,
+        fontSize: 54,
+        fontWeight: 700 as const,
+        color: 'rgba(237,237,239,0.58)',
+        wordHighlightColor: '#f6c84c',
+        bgColor: '#0d0d0e',
+        bgOpacity: 0.55,
+        bgRadius: 12,
+        bgPaddingX: 22,
+        bgPaddingY: 10,
+        strokeColor: '#0d0d0e',
+        strokeWidth: 2,
+        shadow: true,
+      };
+    case 'creator':
+      return {
+        fontFamily: 'sans' as const,
+        fontSize: 56,
+        fontWeight: 700 as const,
+        color: '#ededef',
+        wordHighlightColor: '#ef5b3a',
+        bgColor: '#000000',
+        bgOpacity: 0,
+        bgRadius: 0,
+        bgPaddingX: 0,
+        bgPaddingY: 0,
+        strokeColor: '#0d0d0e',
+        strokeWidth: 4,
+        shadow: true,
+      };
+    case 'tally':
+      return {
+        fontFamily: 'mono' as const,
+        fontSize: 38,
+        fontWeight: 500 as const,
+        color: '#ededef',
+        wordHighlightColor: undefined,
+        bgColor: '#ef5b3a',
+        bgOpacity: 0.94,
+        bgRadius: 8,
+        bgPaddingX: 22,
+        bgPaddingY: 10,
+        strokeColor: '#000000',
+        strokeWidth: 0,
+        shadow: false,
+      };
+    case 'editorial':
+      return {
+        fontFamily: 'serif' as const,
+        fontSize: 60,
+        fontWeight: 400 as const,
+        color: '#f5f2eb',
+        wordHighlightColor: undefined,
+        bgColor: '#141416',
+        bgOpacity: 0.68,
+        bgRadius: 6,
+        bgPaddingX: 26,
+        bgPaddingY: 10,
+        strokeColor: '#000000',
+        strokeWidth: 0,
+        shadow: false,
+      };
     case 'cinema':
       return {
         fontFamily: 'serif' as const,
         fontSize: 56,
         fontWeight: 400 as const,
         color: '#f5f2eb',
+        wordHighlightColor: undefined,
         bgColor: '#000000',
         bgOpacity: 0,
         bgRadius: 0,
@@ -184,6 +249,7 @@ export function getCaptionPresetDefaults(style: CaptionStyleId) {
         fontSize: 50,
         fontWeight: 700 as const,
         color: '#0d0d0e',
+        wordHighlightColor: undefined,
         bgColor: '#f6c84c',
         bgOpacity: 0.96,
         bgRadius: 10,
@@ -199,6 +265,7 @@ export function getCaptionPresetDefaults(style: CaptionStyleId) {
         fontSize: 42,
         fontWeight: 500 as const,
         color: '#ededef',
+        wordHighlightColor: undefined,
         bgColor: '#121214',
         bgOpacity: 0.78,
         bgRadius: 999,
@@ -214,6 +281,7 @@ export function getCaptionPresetDefaults(style: CaptionStyleId) {
         fontSize: 40,
         fontWeight: 500 as const,
         color: '#ffffff',
+        wordHighlightColor: undefined,
         bgColor: '#000000',
         bgOpacity: 0,
         bgRadius: 0,
@@ -224,6 +292,33 @@ export function getCaptionPresetDefaults(style: CaptionStyleId) {
         shadow: true,
       };
   }
+}
+
+export function splitTranscriptToCues(
+  transcript: string,
+  startAt = 0,
+  wordsPerCue = 5,
+  secsPerWord = 0.42
+): ParsedCaptionCue[] {
+  const words = transcript
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+  if (words.length === 0) return [];
+  const cues: ParsedCaptionCue[] = [];
+  let cursor = Math.max(0, startAt);
+  for (let i = 0; i < words.length; i += wordsPerCue) {
+    const chunk = words.slice(i, i + wordsPerCue);
+    const dur = Math.max(1.4, Number((chunk.length * secsPerWord + 0.35).toFixed(2)));
+    cues.push({
+      startTime: Number(cursor.toFixed(2)),
+      duration: dur,
+      text: chunk.join(' '),
+    });
+    cursor += dur;
+  }
+  return cues;
 }
 
 export function generateId(prefix = 'id'): string {

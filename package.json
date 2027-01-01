@@ -1,7 +1,7 @@
 {
   "name": "cutloom",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cutloom — Open-source, local-first browser video editor",
   "license": "MIT",
   "type": "module",

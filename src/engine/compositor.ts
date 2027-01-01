@@ -542,16 +542,55 @@ function drawTextClip(
     }px`;
   }
 
+  // Optional word-by-word karaoke highlighting synced to clip progress
+  const allWords = visibleText.trim().split(/\s+/).filter(Boolean);
+  const activeWordIdx =
+    style.wordHighlightColor && allWords.length > 0
+      ? Math.min(
+          allWords.length - 1,
+          Math.floor((clamp(localTime / Math.max(0.1, clip.duration), 0, 0.999)) * allWords.length)
+        )
+      : -1;
+  let runningWordIdx = 0;
+
   lines.forEach((line, idx) => {
     const ly = -totalTextH / 2 + (idx + 0.5) * lineHeightPx;
-    if (style.strokeWidth > 0) {
-      ctx.lineWidth = style.strokeWidth * 2 * scaleUnit;
-      ctx.strokeStyle = style.strokeColor;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(line, textX, ly);
+    if (activeWordIdx >= 0 && style.wordHighlightColor) {
+      const lineWords = line.split(' ');
+      const lineW = ctx.measureText(line).width;
+      const prevAlign = ctx.textAlign;
+      ctx.textAlign = 'left';
+      let cursorX =
+        prevAlign === 'left'
+          ? textX
+          : prevAlign === 'right'
+          ? textX - lineW
+          : -lineW / 2;
+      const spaceW = ctx.measureText(' ').width;
+      lineWords.forEach((w) => {
+        const isWordActive = runningWordIdx === activeWordIdx;
+        if (style.strokeWidth > 0) {
+          ctx.lineWidth = style.strokeWidth * 2 * scaleUnit;
+          ctx.strokeStyle = style.strokeColor;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(w, cursorX, ly);
+        }
+        ctx.fillStyle = isWordActive ? style.wordHighlightColor! : style.color;
+        ctx.fillText(w, cursorX, ly);
+        cursorX += ctx.measureText(w).width + spaceW;
+        if (w.trim().length > 0) runningWordIdx += 1;
+      });
+      ctx.textAlign = prevAlign;
+    } else {
+      if (style.strokeWidth > 0) {
+        ctx.lineWidth = style.strokeWidth * 2 * scaleUnit;
+        ctx.strokeStyle = style.strokeColor;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(line, textX, ly);
+      }
+      ctx.fillStyle = style.color;
+      ctx.fillText(line, textX, ly);
     }
-    ctx.fillStyle = style.color;
-    ctx.fillText(line, textX, ly);
   });
 
   ctx.restore();

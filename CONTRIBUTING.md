@@ -10,7 +10,7 @@ Thank you for helping improve Cutloom. Because the entire editor runs locally in
 ## Local development
 
 ```bash
-git clone https://github.com/jaisrijain616-cmd/cutloom.git
+git clone https://github.com/yughcodesshi/cutloom.git
 cd cutloom
 npm install
 npm run dev

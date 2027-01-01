@@ -2,6 +2,14 @@
 
 All notable changes to Cutloom are documented here.
 
+## [1.1.0] - 2027-01-01
+
+### Added
+- **Live Captions**: Real-time microphone dictation using the browser Web Speech API with language selector, live interim preview, and automatic timed caption placement on the timeline.
+- **Auto-split script**: Paste any script/transcript to generate timed karaoke caption cues from the playhead.
+- **Word-by-word caption highlighting**: Added *Word Karaoke* and *Creator Pop* active-word highlight styles in the Canvas 2D compositor, plus *Tally Stamp*, *Editorial Box*, and one-click *Apply to all* caption restyling.
+- **Trending Templates library**: Added a dedicated **Templates** tab featuring 10 one-click editable templates across `9:16` Reels, `16:9` YouTube, `1:1` Podcast, and `4:5` Editorial with category filters and search.
+
 ## [1.0.0] - 2027-01-01
 
 ### Added

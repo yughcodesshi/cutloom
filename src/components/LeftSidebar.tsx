@@ -3,8 +3,8 @@ import {
   ArrowRightLeft,
   Captions,
   Circle,
-  Download,
   Film,
+  LayoutTemplate,
   Music,
   Palette,
   Play,
@@ -13,13 +13,10 @@ import {
   Shapes,
   Sparkles,
   Square,
-  Subtitles,
-  Trash2,
   Type,
   Upload,
 } from 'lucide-react';
 import {
-  CAPTION_STYLES,
   EFFECT_PRESETS,
   FILTER_PRESETS,
   SHAPE_PRESETS,
@@ -28,6 +25,7 @@ import {
   type ShapePreset,
   type TextTemplate,
 } from '../data/presets';
+import type { VideoTemplate } from '../data/templates';
 import { getProceduralThumbnail } from '../engine/proceduralMedia';
 import { generateSynthBuffer } from '../engine/synthAudio';
 import {
@@ -35,7 +33,6 @@ import {
   exportCaptionsAsVTT,
   formatFileSize,
   formatShortDuration,
-  getCaptionPresetDefaults,
   parseSubtitleFile,
 } from '../engine/timecode';
 import type {
@@ -48,6 +45,8 @@ import type {
   ToolTab,
   TransitionType,
 } from '../types/editor';
+import { LiveCaptionsPanel } from './LiveCaptionsPanel';
+import { TemplatesPanel } from './TemplatesPanel';
 
 interface LeftSidebarProps {
   activeTab: ToolTab;
@@ -59,7 +58,12 @@ interface LeftSidebarProps {
   onAddMediaToTimeline: (asset: MediaAsset) => void;
   onAddTextTemplate: (tpl: TextTemplate) => void;
   onAddCaptionAtPlayhead: (text: string, style: CaptionStyleId) => void;
-  onImportCaptions: (cues: { startTime: number; duration: number; text: string }[]) => void;
+  onImportCaptions: (
+    cues: { startTime: number; duration: number; text: string }[],
+    style?: CaptionStyleId
+  ) => void;
+  onApplyCaptionStyleAll: (style: CaptionStyleId) => void;
+  onApplyTemplate: (tpl: VideoTemplate) => void;
   onSelectClip: (clipId: string, seekTime?: number) => void;
   onUpdateClip: (clipId: string, patch: Partial<TimelineClip> | ((c: TimelineClip) => TimelineClip)) => void;
   onDeleteClip: (clipId: string) => void;
@@ -72,6 +76,7 @@ interface LeftSidebarProps {
 
 const RAIL_ITEMS: { id: ToolTab; label: string; icon: typeof Film }[] = [
   { id: 'media', label: 'Media', icon: Film },
+  { id: 'templates', label: 'Templ.', icon: LayoutTemplate },
   { id: 'audio', label: 'Audio', icon: Music },
   { id: 'text', label: 'Text', icon: Type },
   { id: 'captions', label: 'Captions', icon: Captions },
@@ -92,6 +97,8 @@ export function LeftSidebar({
   onAddTextTemplate,
   onAddCaptionAtPlayhead,
   onImportCaptions,
+  onApplyCaptionStyleAll,
+  onApplyTemplate,
   onSelectClip,
   onUpdateClip,
   onDeleteClip,
@@ -103,8 +110,6 @@ export function LeftSidebar({
 }: LeftSidebarProps) {
   const [search, setSearch] = useState('');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'video' | 'image' | 'audio'>('all');
-  const [captionDraft, setCaptionDraft] = useState('');
-  const [captionStyle, setCaptionStyle] = useState<CaptionStyleId>('pill');
   const [transitionSide, setTransitionSide] = useState<'in' | 'out'>('in');
   const [previewingAudioId, setPreviewingAudioId] = useState<string | null>(null);
   const previewSrcRef = useRef<AudioBufferSourceNode | null>(null);
@@ -237,7 +242,7 @@ export function LeftSidebar({
               type="button"
               onClick={() => onChangeTab(id)}
               aria-current={active ? 'page' : undefined}
-              className={`group relative flex h-12 w-12 flex-col items-center justify-center gap-1 rounded-lg transition-colors ${
+              className={`group relative flex h-11 w-12 flex-col items-center justify-center gap-0.5 rounded-lg transition-colors ${
                 active
                   ? 'bg-[#222226] text-[#ededef]'
                   : 'text-[#8a8a93] hover:bg-white/[0.04] hover:text-[#ededef]'
@@ -261,10 +266,11 @@ export function LeftSidebar({
         {/* Drawer Header */}
         <div className="flex h-10 shrink-0 items-center justify-between border-b border-white/[0.06] px-3">
           <h2 className="text-[12px] font-medium text-[#ededef]">
+            {activeTab === 'templates' && 'Trending templates'}
             {activeTab === 'media' && 'Project media'}
             {activeTab === 'audio' && 'Audio & SFX'}
             {activeTab === 'text' && 'Text templates'}
-            {activeTab === 'captions' && 'Captions & SRT'}
+            {activeTab === 'captions' && 'Live captions'}
             {activeTab === 'filters' && 'Color filters'}
             {activeTab === 'effects' && 'Visual effects'}
             {activeTab === 'transitions' && 'Transitions'}
@@ -594,150 +600,27 @@ export function LeftSidebar({
             </div>
           )}
 
+          {/* TEMPLATES TAB */}
+          {activeTab === 'templates' && (
+            <TemplatesPanel onApplyTemplate={onApplyTemplate} />
+          )}
+
           {/* CAPTIONS TAB */}
           {activeTab === 'captions' && (
-            <div className="flex flex-col gap-3">
-              {/* Quick add cue */}
-              <div className="flex flex-col gap-2 rounded-lg border border-white/[0.08] bg-[#1a1a1d] p-2.5">
-                <label className="text-[11px] font-medium text-[#a1a1aa]">
-                  Add caption at {formatShortDuration(playhead)}
-                </label>
-                <textarea
-                  rows={2}
-                  value={captionDraft}
-                  onChange={(e) => setCaptionDraft(e.target.value)}
-                  placeholder="Type subtitle line..."
-                  className="w-full resize-none rounded-md border border-white/[0.08] bg-[#0d0d0e] px-2 py-1.5 text-[12px] text-[#ededef] placeholder:text-[#8a8a93] focus:border-[#ef5b3a]/60 focus:outline-none caret-tally"
-                />
-                <div className="grid grid-cols-2 gap-1">
-                  {CAPTION_STYLES.map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setCaptionStyle(st.id)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                        captionStyle === st.id
-                          ? 'bg-[#2c2c31] text-[#ededef]'
-                          : 'bg-[#141416] text-[#8a8a93] hover:text-[#ededef]'
-                      }`}
-                    >
-                      {st.name}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const text = captionDraft.trim() || 'New caption line';
-                    onAddCaptionAtPlayhead(text, captionStyle);
-                    setCaptionDraft('');
-                  }}
-                  className="flex h-7 items-center justify-center gap-1 rounded-md bg-[#ededef] text-[12px] font-medium text-[#0d0d0e] transition-colors hover:bg-white"
-                >
-                  <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-                  <span>Insert cue</span>
-                </button>
-              </div>
-
-              {/* SRT / VTT actions */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => srtInputRef.current?.click()}
-                  className="flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-white/[0.1] bg-[#1a1a1d] text-[11px] font-medium text-[#ededef] hover:bg-[#242428]"
-                >
-                  <Subtitles className="h-3.5 w-3.5 text-[#a1a1aa]" strokeWidth={1.5} />
-                  <span>Import SRT</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => downloadSubtitle('srt')}
-                  className="flex h-7 items-center justify-center gap-1 rounded-md border border-white/[0.1] bg-[#1a1a1d] px-2.5 text-[11px] font-medium text-[#ededef] hover:bg-[#242428]"
-                  title="Download .srt subtitles"
-                >
-                  <Download className="h-3 w-3 text-[#a1a1aa]" strokeWidth={1.5} />
-                  <span>.srt</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => downloadSubtitle('vtt')}
-                  className="flex h-7 items-center justify-center gap-1 rounded-md border border-white/[0.1] bg-[#1a1a1d] px-2.5 text-[11px] font-medium text-[#ededef] hover:bg-[#242428]"
-                  title="Download .vtt subtitles"
-                >
-                  <span>.vtt</span>
-                </button>
-              </div>
-
-              {/* Cue list */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between text-[11px] text-[#8a8a93]">
-                  <span>Timeline cues ({captionClips.length})</span>
-                  {selectedClip?.kind === 'text' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const defs = getCaptionPresetDefaults(captionStyle);
-                        onUpdateClip(selectedClip.id, (c) => ({
-                          ...c,
-                          textStyle: c.textStyle ? { ...c.textStyle, ...defs, captionStyle } : c.textStyle,
-                        }));
-                        onNotify('Applied caption style');
-                      }}
-                      className="text-[#ef5b3a] hover:underline"
-                    >
-                      Restyle selected
-                    </button>
-                  )}
-                </div>
-                {captionClips.map((clip) => (
-                  <div
-                    key={clip.id}
-                    className={`rounded-lg border p-2 transition-colors ${
-                      selectedClip?.id === clip.id
-                        ? 'border-[#ef5b3a]/60 bg-[#221d1c]'
-                        : 'border-white/[0.08] bg-[#1a1a1d] hover:border-white/[0.16]'
-                    }`}
-                  >
-                    <div className="mb-1 flex items-center justify-between">
-                      <button
-                        type="button"
-                        onClick={() => onSelectClip(clip.id, clip.startTime + 0.05)}
-                        className="font-mono text-[10px] text-[#a1a1aa] tabular-nums hover:text-[#ededef]"
-                      >
-                        {formatShortDuration(clip.startTime)} →{' '}
-                        {formatShortDuration(clip.startTime + clip.duration)}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteClip(clip.id)}
-                        aria-label="Delete cue"
-                        className="rounded p-0.5 text-[#8a8a93] hover:bg-white/[0.08] hover:text-[#e5484d]"
-                      >
-                        <Trash2 className="h-3 w-3" strokeWidth={1.5} />
-                      </button>
-                    </div>
-                    <input
-                      value={clip.textStyle?.text || ''}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        onUpdateClip(clip.id, (c) => ({
-                          ...c,
-                          name: val.slice(0, 20) || 'Caption',
-                          textStyle: c.textStyle ? { ...c.textStyle, text: val } : c.textStyle,
-                        }));
-                      }}
-                      onFocus={() => onSelectClip(clip.id, clip.startTime + 0.05)}
-                      className="w-full bg-transparent text-[12px] text-[#ededef] outline-none caret-tally"
-                    />
-                  </div>
-                ))}
-                {captionClips.length === 0 && (
-                  <p className="py-4 text-center text-[12px] text-[#8a8a93]">
-                    No captions on the timeline yet
-                  </p>
-                )}
-              </div>
-            </div>
+            <LiveCaptionsPanel
+              playhead={playhead}
+              selectedClip={selectedClip}
+              captionClips={captionClips}
+              onAddCaptionAtPlayhead={onAddCaptionAtPlayhead}
+              onImportCaptions={onImportCaptions}
+              onSelectClip={onSelectClip}
+              onUpdateClip={onUpdateClip}
+              onApplyStyleToAll={onApplyCaptionStyleAll}
+              onDeleteClip={onDeleteClip}
+              onTriggerSrtImport={() => srtInputRef.current?.click()}
+              onDownloadSubtitle={downloadSubtitle}
+              onNotify={onNotify}
+            />
           )}
 
           {/* FILTERS TAB */}

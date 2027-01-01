@@ -57,7 +57,15 @@ export type TextAnimationType =
   | 'typewriter'
   | 'zoom-in';
 
-export type CaptionStyleId = 'cinema' | 'highlight' | 'pill' | 'minimal';
+export type CaptionStyleId =
+  | 'karaoke'
+  | 'creator'
+  | 'tally'
+  | 'cinema'
+  | 'highlight'
+  | 'pill'
+  | 'editorial'
+  | 'minimal';
 
 export type ShapeKind =
   | 'tally-badge'
@@ -78,6 +86,7 @@ export type BlendModeType =
 export type EqPresetId = 'flat' | 'voice' | 'warm' | 'crisp';
 
 export type ToolTab =
+  | 'templates'
   | 'media'
   | 'text'
   | 'captions'
@@ -144,6 +153,7 @@ export interface TextStyle {
   shadow: boolean;
   isCaption?: boolean;
   captionStyle?: CaptionStyleId;
+  wordHighlightColor?: string;
   animationIn: TextAnimationType;
   animationOut: TextAnimationType;
 }

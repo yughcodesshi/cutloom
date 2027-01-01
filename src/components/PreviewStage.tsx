@@ -217,20 +217,20 @@ export function PreviewStage({
       </div>
 
       {/* Transport bar */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-t border-white/[0.08] bg-[#141416] px-4">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-t border-white/[0.08] bg-[#141416] px-3 sm:px-4">
         {/* Timecode readout */}
-        <div className="flex min-w-[148px] items-center gap-1.5 font-mono text-[12px] tabular-nums">
+        <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums sm:text-[12px]">
           <span className="text-[#ededef]">
             {formatTimecode(playhead, project.fps)}
           </span>
-          <span className="text-[#8a8a93]">/</span>
-          <span className="text-[#8a8a93]">
+          <span className="hidden text-[#8a8a93] sm:inline">/</span>
+          <span className="hidden text-[#8a8a93] sm:inline">
             {formatTimecode(totalDuration, project.fps)}
           </span>
         </div>
 
         {/* Center playback controls */}
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => onSeek(0)}
@@ -283,7 +283,7 @@ export function PreviewStage({
         </div>
 
         {/* Right monitor utilities */}
-        <div className="flex min-w-[148px] items-center justify-end gap-1.5">
+        <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={onToggleLoop}

@@ -129,6 +129,10 @@ export const TEXT_ANIMATIONS: { id: TextAnimationType; name: string }[] = [
 ];
 
 export const CAPTION_STYLES: { id: CaptionStyleId; name: string; preview: string }[] = [
+  { id: 'karaoke', name: 'Word Karaoke', preview: 'Live amber active word' },
+  { id: 'creator', name: 'Creator Pop', preview: 'Bold coral word highlight' },
+  { id: 'tally', name: 'Tally Stamp', preview: 'Solid coral mono bar' },
+  { id: 'editorial', name: 'Editorial Box', preview: 'Serif over dark plate' },
   { id: 'cinema', name: 'Cinema Serif', preview: 'Soft editorial sub' },
   { id: 'highlight', name: 'Amber Highlight', preview: 'High-contrast card' },
   { id: 'pill', name: 'Dark Pill', preview: 'Clean rounded bar' },
