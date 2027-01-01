@@ -404,6 +404,7 @@ export function useEditorStore() {
     canRedo: state.future.length > 0,
     hasClipboard: Boolean(state.clipboard),
     lastSavedAt: state.lastSavedAt,
+    isSaving: state.project.updatedAt > state.lastSavedAt,
     mutate,
     selectClips,
     undo,

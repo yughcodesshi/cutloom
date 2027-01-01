@@ -1009,6 +1009,8 @@ export function App() {
         fps={project.fps}
         canUndo={store.canUndo}
         canRedo={store.canRedo}
+        isSaving={store.isSaving}
+        lastSavedAt={store.lastSavedAt}
         onRenameProject={(name) => store.updateProjectMeta({ name })}
         onChangeAspect={(ar) => {
           store.setAspectRatio(ar);
