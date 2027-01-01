@@ -18,7 +18,7 @@ interface StoreState {
   past: ProjectState[];
   future: ProjectState[];
   selectedClipIds: string[];
-  clipboard: TimelineClip | null;
+  clipboard: TimelineClip[];
   lastSavedAt: number;
 }
 
@@ -107,27 +107,28 @@ function reducer(state: StoreState, action: Action): StoreState {
       return { ...state, selectedClipIds: action.ids };
     case 'COPY_SELECTED': {
       if (state.selectedClipIds.length === 0) return state;
-      const clip = state.project.clips.find((c) => c.id === state.selectedClipIds[0]);
-      if (!clip) return state;
-      return { ...state, clipboard: structuredClone(clip) };
+      const clips = state.project.clips.filter((c) => state.selectedClipIds.includes(c.id));
+      if (clips.length === 0) return state;
+      return { ...state, clipboard: structuredClone(clips) };
     }
     case 'PASTE_AT': {
-      if (!state.clipboard) return state;
-      const copy: TimelineClip = {
-        ...structuredClone(state.clipboard),
+      if (state.clipboard.length === 0) return state;
+      const firstStart = Math.min(...state.clipboard.map((clip) => clip.startTime));
+      const copies = state.clipboard.map((clip) => ({
+        ...structuredClone(clip),
         id: generateId('clip'),
-        startTime: Math.max(0, action.playhead),
-      };
+        startTime: Math.max(0, action.playhead + clip.startTime - firstStart),
+      }));
       return {
         ...state,
         project: {
           ...state.project,
-          clips: [...state.project.clips, copy],
+          clips: [...state.project.clips, ...copies],
           updatedAt: Date.now(),
         },
         past: [...state.past.slice(-(MAX_HISTORY - 1)), state.project],
         future: [],
-        selectedClipIds: [copy.id],
+        selectedClipIds: copies.map((copy) => copy.id),
       };
     }
     case 'MARK_SAVED':
@@ -146,7 +147,7 @@ export function useEditorStore() {
     past: [],
     future: [],
     selectedClipIds: ['clip_tx1'],
-    clipboard: null,
+    clipboard: [],
     lastSavedAt: Date.now(),
   });
 
@@ -312,20 +313,23 @@ export function useEditorStore() {
   );
 
   const duplicateClip = useCallback(
-    (clipId: string) => {
-      let newId = '';
+    (clipIds: string[]) => {
+      const newIds: string[] = [];
       mutate((p) => {
-        const orig = p.clips.find((c) => c.id === clipId);
-        if (!orig) return p;
-        const copy: TimelineClip = {
-          ...structuredClone(orig),
-          id: generateId('clip'),
-          startTime: orig.startTime + orig.duration,
-        };
-        newId = copy.id;
-        return { ...p, clips: [...p.clips, copy] };
+        const originals = p.clips.filter((clip) => clipIds.includes(clip.id));
+        if (originals.length === 0) return p;
+        const copies = originals.map((orig) => {
+          const copy: TimelineClip = {
+            ...structuredClone(orig),
+            id: generateId('clip'),
+            startTime: orig.startTime + orig.duration,
+          };
+          newIds.push(copy.id);
+          return copy;
+        });
+        return { ...p, clips: [...p.clips, ...copies] };
       });
-      if (newId) selectClips([newId]);
+      if (newIds.length > 0) selectClips(newIds);
     },
     [mutate, selectClips]
   );
@@ -402,7 +406,7 @@ export function useEditorStore() {
     selectedClipIds: state.selectedClipIds,
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
-    hasClipboard: Boolean(state.clipboard),
+    hasClipboard: state.clipboard.length > 0,
     lastSavedAt: state.lastSavedAt,
     mutate,
     selectClips,

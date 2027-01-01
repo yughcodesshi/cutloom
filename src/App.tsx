@@ -926,7 +926,7 @@ export function App() {
       } else if (meta && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         if (selectedClipIds[0]) {
-          store.duplicateClip(selectedClipIds[0]);
+          store.duplicateClip(selectedClipIds);
           notify('Duplicated clip');
         }
       } else if (meta && e.key.toLowerCase() === 'c') {
@@ -1119,7 +1119,7 @@ export function App() {
         }}
         onDuplicate={() => {
           if (selectedClipIds[0]) {
-            store.duplicateClip(selectedClipIds[0]);
+            store.duplicateClip(selectedClipIds);
             notify('Duplicated clip');
           }
         }}
