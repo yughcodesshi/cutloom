@@ -80,17 +80,24 @@ function toSrtTimestamp(seconds: number, vtt = false): string {
 function parseTimestamp(str: string): number {
   const clean = str.trim().replace(',', '.');
   const parts = clean.split(':');
+  const numbers = parts.map((part) => {
+    const value = Number(part.trim());
+    return part.trim() && Number.isFinite(value) ? value : Number.NaN;
+  });
+
   if (parts.length === 3) {
-    return (
-      parseFloat(parts[0]) * 3600 +
-      parseFloat(parts[1]) * 60 +
-      parseFloat(parts[2])
-    );
+    const [hours, minutes, seconds] = numbers;
+    if (hours! < 0 || minutes! < 0 || minutes! >= 60 || seconds! < 0 || seconds! >= 60) {
+      return Number.NaN;
+    }
+    return hours! * 3600 + minutes! * 60 + seconds!;
   }
   if (parts.length === 2) {
-    return parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
+    const [minutes, seconds] = numbers;
+    if (minutes! < 0 || seconds! < 0 || seconds! >= 60) return Number.NaN;
+    return minutes! * 60 + seconds!;
   }
-  return 0;
+  return Number.NaN;
 }
 
 export function exportCaptionsAsSRT(clips: TimelineClip[]): string {
@@ -154,7 +161,13 @@ export function parseSubtitleFile(raw: string): ParsedCaptionCue[] {
       .slice(timeLineIndex + 1)
       .join('\n')
       .replace(/<[^>]+>/g, '');
-    if (text && endTime > startTime) {
+    if (
+      text &&
+      Number.isFinite(startTime) &&
+      Number.isFinite(endTime) &&
+      startTime >= 0 &&
+      endTime > startTime
+    ) {
       cues.push({ startTime, duration: Math.max(0.4, endTime - startTime), text });
     }
   }
