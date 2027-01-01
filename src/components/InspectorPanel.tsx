@@ -80,6 +80,11 @@ function SliderRow({
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         onPointerUp={(e) => onCommit?.(parseFloat((e.target as HTMLInputElement).value))}
+        onKeyUp={(e) => {
+          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+            onCommit?.(parseFloat((e.target as HTMLInputElement).value));
+          }
+        }}
         className="studio-slider"
       />
     </div>
