@@ -63,6 +63,30 @@ interface TimelinePanelProps {
 
 const TRACK_HEADER_W = 148;
 
+function resampleWaveform(
+  waveform: number[],
+  assetDuration: number,
+  trimStart: number,
+  clipDuration: number,
+  speed: number,
+  barCount: number
+): number[] {
+  if (waveform.length === 0 || assetDuration <= 0 || barCount <= 0) return [];
+  const sourceStart = clamp(trimStart, 0, assetDuration);
+  const sourceEnd = clamp(trimStart + Math.max(0, clipDuration * speed), sourceStart, assetDuration);
+  const startIndex = (sourceStart / assetDuration) * waveform.length;
+  const endIndex = (sourceEnd / assetDuration) * waveform.length;
+  const span = Math.max(0, endIndex - startIndex);
+  if (span === 0) return [waveform[Math.min(waveform.length - 1, Math.floor(startIndex))]];
+
+  return Array.from({ length: barCount }, (_, index) => {
+    const from = Math.floor(startIndex + (index / barCount) * span);
+    const to = Math.max(from + 1, Math.ceil(startIndex + ((index + 1) / barCount) * span));
+    const samples = waveform.slice(from, Math.min(waveform.length, to));
+    return samples.length ? Math.max(...samples) : 0;
+  });
+}
+
 function getClipColors(clip: TimelineClip, selected: boolean) {
   if (selected) {
     switch (clip.kind) {
@@ -761,9 +785,14 @@ export function TimelinePanel({
                               className="pointer-events-none absolute inset-x-1 bottom-1 top-4 flex items-end gap-[1.5px] opacity-65"
                               aria-hidden="true"
                             >
-                              {asset.waveform
-                                .slice(0, Math.max(8, Math.min(90, Math.floor(widthPx / 5))))
-                                .map((pk, idx) => (
+                              {resampleWaveform(
+                                asset.waveform,
+                                asset.duration,
+                                clip.trimStart,
+                                clip.duration,
+                                clip.speed,
+                                Math.max(8, Math.min(90, Math.floor(widthPx / 5)))
+                              ).map((pk, idx) => (
                                   <span
                                     key={idx}
                                     className="flex-1 rounded-t-[1px] bg-[#5dd69c]"
