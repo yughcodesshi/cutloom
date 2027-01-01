@@ -218,6 +218,17 @@ export function TimelinePanel({
 
       if (!d.clipId || d.origStart === undefined || d.origDuration === undefined) return;
       const dxSec = (e.clientX - d.startClientX) / zoom;
+      const activeClip = project.clips.find((clip) => clip.id === d.clipId);
+      const sourceAsset = activeClip?.assetId
+        ? project.assets.find((asset) => asset.id === activeClip.assetId)
+        : undefined;
+      const finiteMedia =
+        Boolean(sourceAsset && activeClip && (activeClip.kind === 'video' || activeClip.kind === 'audio')) &&
+        Number.isFinite(sourceAsset?.duration) &&
+        (sourceAsset?.duration ?? 0) > 0;
+      const maxSourceDuration = finiteMedia
+        ? Math.max(0.25, ((sourceAsset?.duration ?? 0) - (d.origTrimStart ?? 0)) / (d.speed ?? 1))
+        : Number.POSITIVE_INFINITY;
 
       if (d.mode === 'move') {
         const rawStart = Math.max(0, d.origStart + dxSec);
@@ -251,7 +262,7 @@ export function TimelinePanel({
           true
         );
       } else if (d.mode === 'trim-left') {
-        const maxDelta = d.origDuration - 0.25;
+        const maxDelta = Math.min(d.origDuration - 0.25, Math.max(0, maxSourceDuration - 0.25));
         const delta = clamp(dxSec, -d.origStart, maxDelta);
         const rawStart = d.origStart + delta;
         const snapped = computeSnap(rawStart, d.clipId);
@@ -274,10 +285,13 @@ export function TimelinePanel({
           true
         );
       } else if (d.mode === 'trim-right') {
-        const rawEnd = Math.max(d.origStart + 0.25, d.origStart + d.origDuration + dxSec);
+        const rawEnd = Math.min(
+          d.origStart + maxSourceDuration,
+          Math.max(d.origStart + 0.25, d.origStart + d.origDuration + dxSec)
+        );
         const snapped = computeSnap(rawEnd, d.clipId);
         setSnapLineTime(snapped.snappedTo);
-        const nextDur = Math.max(0.25, snapped.time - d.origStart);
+        const nextDur = Math.min(maxSourceDuration, Math.max(0.25, snapped.time - d.origStart));
         setTrimReadout({
           clipId: d.clipId,
           text: `${formatShortDuration(nextDur)}`,
