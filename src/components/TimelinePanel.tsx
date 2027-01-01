@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   Copy,
@@ -34,6 +34,8 @@ import type {
 interface TimelinePanelProps {
   project: ProjectState;
   playhead: number;
+  isPlaying: boolean;
+  frameStep: number;
   totalDuration: number;
   selectedClipIds: string[];
   snapEnabled: boolean;
@@ -62,6 +64,24 @@ interface TimelinePanelProps {
 }
 
 const TRACK_HEADER_W = 148;
+
+export function getPlayheadScrollLeft(
+  playheadX: number,
+  scrollLeft: number,
+  clientWidth: number,
+  scrollWidth: number
+): number {
+  const maxScroll = Math.max(0, scrollWidth - clientWidth);
+  if (clientWidth <= TRACK_HEADER_W + 2 || maxScroll === 0) return scrollLeft;
+  const padding = Math.min(16, (clientWidth - TRACK_HEADER_W - 2) / 2);
+  if (playheadX < scrollLeft + TRACK_HEADER_W) {
+    return clamp(Math.floor(playheadX - TRACK_HEADER_W - padding), 0, maxScroll);
+  }
+  if (playheadX + 2 > scrollLeft + clientWidth) {
+    return clamp(Math.ceil(playheadX + 2 - clientWidth + padding), 0, maxScroll);
+  }
+  return scrollLeft;
+}
 
 function resampleWaveform(
   waveform: number[],
@@ -121,6 +141,8 @@ function getClipColors(clip: TimelineClip, selected: boolean) {
 export function TimelinePanel({
   project,
   playhead,
+  isPlaying,
+  frameStep,
   totalDuration,
   selectedClipIds,
   snapEnabled,
@@ -144,6 +166,22 @@ export function TimelinePanel({
   onImportFilesAt,
 }: TimelinePanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const previousFollow = useRef({ frameStep, isPlaying });
+
+  useLayoutEffect(() => {
+    const previous = previousFollow.current;
+    previousFollow.current = { frameStep, isPlaying };
+    const stepping = frameStep !== previous.frameStep;
+    const finishingPlayback = previous.isPlaying && !isPlaying;
+    // Ordinary paused seeks and manual scrolling should not move the viewport.
+    if (!isPlaying && !stepping && !finishingPlayback) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    const next = getPlayheadScrollLeft(
+      TRACK_HEADER_W + playhead * zoom, el.scrollLeft, el.clientWidth, el.scrollWidth
+    );
+    if (next !== el.scrollLeft) el.scrollLeft = next;
+  }, [frameStep, isPlaying, playhead, zoom]);
   const [snapLineTime, setSnapLineTime] = useState<number | null>(null);
   const [trimReadout, setTrimReadout] = useState<{
     clipId: string;

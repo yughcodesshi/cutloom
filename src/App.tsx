@@ -50,6 +50,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ToolTab>('media');
   const [playhead, setPlayhead] = useState(1.2);
+  const [frameStep, setFrameStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLooping, setIsLooping] = useState(true);
   const [masterVolume, setMasterVolume] = useState(0.85);
@@ -962,9 +963,11 @@ export function App() {
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         handleSeek(playheadRef.current - 1 / project.fps);
+        setFrameStep((step) => step + 1);
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         handleSeek(playheadRef.current + 1 / project.fps);
+        setFrameStep((step) => step + 1);
       } else if (e.key === 'Home') {
         handleSeek(0);
       } else if (e.key === 'End') {
@@ -1131,6 +1134,8 @@ export function App() {
       <TimelinePanel
         project={project}
         playhead={playhead}
+        isPlaying={isPlaying}
+        frameStep={frameStep}
         totalDuration={totalDuration}
         selectedClipIds={selectedClipIds}
         snapEnabled={snapEnabled}
