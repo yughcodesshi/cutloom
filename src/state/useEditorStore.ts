@@ -18,7 +18,7 @@ interface StoreState {
   past: ProjectState[];
   future: ProjectState[];
   selectedClipIds: string[];
-  clipboard: TimelineClip | null;
+  clipboard: TimelineClip[];
   lastSavedAt: number;
 }
 
@@ -29,6 +29,7 @@ type Action =
   | { type: 'REDO' }
   | { type: 'SELECT_CLIPS'; ids: string[] }
   | { type: 'COPY_SELECTED' }
+  | { type: 'DUPLICATE_SELECTED' }
   | { type: 'PASTE_AT'; playhead: number }
   | { type: 'MARK_SAVED'; timestamp: number };
 
@@ -55,6 +56,11 @@ function loadInitialProject(): ProjectState {
     // fallback to demo project
   }
   return createDemoProject();
+}
+
+function selectedClips(state: StoreState): TimelineClip[] {
+  const ids = new Set(state.selectedClipIds);
+  return state.project.clips.filter((clip) => ids.has(clip.id));
 }
 
 function reducer(state: StoreState, action: Action): StoreState {
@@ -106,28 +112,35 @@ function reducer(state: StoreState, action: Action): StoreState {
     case 'SELECT_CLIPS':
       return { ...state, selectedClipIds: action.ids };
     case 'COPY_SELECTED': {
-      if (state.selectedClipIds.length === 0) return state;
-      const clip = state.project.clips.find((c) => c.id === state.selectedClipIds[0]);
-      if (!clip) return state;
-      return { ...state, clipboard: structuredClone(clip) };
+      const clips = selectedClips(state);
+      if (!clips.length) return state;
+      return { ...state, clipboard: structuredClone(clips) };
     }
+    case 'DUPLICATE_SELECTED':
     case 'PASTE_AT': {
-      if (!state.clipboard) return state;
-      const copy: TimelineClip = {
-        ...structuredClone(state.clipboard),
+      const clips = action.type === 'PASTE_AT' ? state.clipboard : selectedClips(state);
+      if (!clips.length) return state;
+
+      // Move the whole group to the playhead or just past its last ending clip.
+      const earliest = Math.min(...clips.map((clip) => clip.startTime));
+      const anchor = action.type === 'PASTE_AT'
+        ? Math.max(0, action.playhead)
+        : Math.max(...clips.map((clip) => clip.startTime + clip.duration));
+      const copies = clips.map((clip) => ({
+        ...structuredClone(clip),
         id: generateId('clip'),
-        startTime: Math.max(0, action.playhead),
-      };
+        startTime: anchor + (clip.startTime - earliest),
+      }));
       return {
         ...state,
         project: {
           ...state.project,
-          clips: [...state.project.clips, copy],
+          clips: [...state.project.clips, ...copies],
           updatedAt: Date.now(),
         },
         past: [...state.past.slice(-(MAX_HISTORY - 1)), state.project],
         future: [],
-        selectedClipIds: [copy.id],
+        selectedClipIds: copies.map((clip) => clip.id),
       };
     }
     case 'MARK_SAVED':
@@ -146,7 +159,7 @@ export function useEditorStore() {
     past: [],
     future: [],
     selectedClipIds: ['clip_tx1'],
-    clipboard: null,
+    clipboard: [],
     lastSavedAt: Date.now(),
   });
 
@@ -182,6 +195,7 @@ export function useEditorStore() {
   const undo = useCallback(() => dispatch({ type: 'UNDO' }), []);
   const redo = useCallback(() => dispatch({ type: 'REDO' }), []);
   const copySelected = useCallback(() => dispatch({ type: 'COPY_SELECTED' }), []);
+  const duplicateSelected = useCallback(() => dispatch({ type: 'DUPLICATE_SELECTED' }), []);
   const pasteAt = useCallback(
     (playhead: number) => dispatch({ type: 'PASTE_AT', playhead }),
     []
@@ -311,25 +325,6 @@ export function useEditorStore() {
     [mutate, selectClips, state.selectedClipIds]
   );
 
-  const duplicateClip = useCallback(
-    (clipId: string) => {
-      let newId = '';
-      mutate((p) => {
-        const orig = p.clips.find((c) => c.id === clipId);
-        if (!orig) return p;
-        const copy: TimelineClip = {
-          ...structuredClone(orig),
-          id: generateId('clip'),
-          startTime: orig.startTime + orig.duration,
-        };
-        newId = copy.id;
-        return { ...p, clips: [...p.clips, copy] };
-      });
-      if (newId) selectClips([newId]);
-    },
-    [mutate, selectClips]
-  );
-
   const addTrack = useCallback(
     (type: TrackType) => {
       const labels: Record<TrackType, string> = {
@@ -402,13 +397,14 @@ export function useEditorStore() {
     selectedClipIds: state.selectedClipIds,
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
-    hasClipboard: Boolean(state.clipboard),
+    clipboardSize: state.clipboard.length,
     lastSavedAt: state.lastSavedAt,
     mutate,
     selectClips,
     undo,
     redo,
     copySelected,
+    duplicateSelected,
     pasteAt,
     updateProjectMeta,
     setAspectRatio,
@@ -417,7 +413,6 @@ export function useEditorStore() {
     updateClip,
     deleteClips,
     splitAtPlayhead,
-    duplicateClip,
     addTrack,
     updateTrack,
     deleteTrack,

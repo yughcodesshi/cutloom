@@ -20,7 +20,7 @@ const GROUPS = [
       ['Split selected clip at playhead', 'S'],
       ['Delete selected clip(s)', 'Delete'],
       ['Duplicate selected clip', 'Ctrl + D'],
-      ['Copy / Paste clip at playhead', 'Ctrl + C / V'],
+      ['Copy / Paste selection at playhead', 'Ctrl + C / V'],
       ['Toggle magnetic snapping', 'N'],
       ['Undo / Redo', 'Ctrl + Z / Shift + Z'],
     ],

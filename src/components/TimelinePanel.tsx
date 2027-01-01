@@ -379,8 +379,8 @@ export function TimelinePanel({
             type="button"
             onClick={onDuplicate}
             disabled={selectedClipIds.length === 0}
-            title="Duplicate clip (Ctrl+D)"
-            aria-label="Duplicate clip"
+            title="Duplicate selection (Ctrl+D)"
+            aria-label="Duplicate selection"
             className="flex h-7 w-7 items-center justify-center rounded-md text-[#a1a1aa] transition-colors hover:bg-white/[0.07] hover:text-[#ededef] disabled:opacity-35"
           >
             <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -723,7 +723,7 @@ export function TimelinePanel({
                           onContextMenu={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            onSelectClips([clip.id]);
+                            if (!selected) onSelectClips([clip.id]);
                             setContextMenu({ x: e.clientX, y: e.clientY, clipId: clip.id });
                           }}
                           style={{
@@ -898,7 +898,7 @@ export function TimelinePanel({
             }}
             className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[12px] text-[#ededef] hover:bg-white/[0.08]"
           >
-            <span>Duplicate</span>
+            <span>{selectedClipIds.length > 1 ? 'Duplicate selection' : 'Duplicate'}</span>
             <kbd className="font-mono text-[10px] text-[#8a8a93]">⌘D</kbd>
           </button>
           {project.clips.find((c) => c.id === contextMenu.clipId)?.kind === 'video' && (
@@ -922,7 +922,7 @@ export function TimelinePanel({
             }}
             className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[12px] text-[#e5484d] hover:bg-[#e5484d]/15"
           >
-            <span>Delete clip</span>
+            <span>{selectedClipIds.length > 1 ? 'Delete selection' : 'Delete clip'}</span>
             <kbd className="font-mono text-[10px]">Del</kbd>
           </button>
           {project.tracks.length > 2 && (

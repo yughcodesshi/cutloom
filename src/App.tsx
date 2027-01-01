@@ -831,6 +831,12 @@ export function App() {
     }
   };
 
+  const handleDuplicate = useCallback(() => {
+    if (!selectedClipIds.length) return;
+    store.duplicateSelected();
+    notify(selectedClipIds.length === 1 ? 'Duplicated clip' : `Duplicated ${selectedClipIds.length} clips`);
+  }, [store, selectedClipIds, notify]);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -868,20 +874,17 @@ export function App() {
         else store.undo();
       } else if (meta && e.key.toLowerCase() === 'd') {
         e.preventDefault();
-        if (selectedClipIds[0]) {
-          store.duplicateClip(selectedClipIds[0]);
-          notify('Duplicated clip');
-        }
+        handleDuplicate();
       } else if (meta && e.key.toLowerCase() === 'c') {
         if (selectedClipIds.length > 0) {
           store.copySelected();
-          notify('Copied clip');
+          notify(selectedClipIds.length === 1 ? 'Copied clip' : `Copied ${selectedClipIds.length} clips`);
         }
       } else if (meta && e.key.toLowerCase() === 'v') {
-        if (store.hasClipboard) {
+        if (store.clipboardSize > 0) {
           e.preventDefault();
           store.pasteAt(playheadRef.current);
-          notify('Pasted clip at playhead');
+          notify(store.clipboardSize === 1 ? 'Pasted clip at playhead' : `Pasted ${store.clipboardSize} clips at playhead`);
         }
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
@@ -905,6 +908,7 @@ export function App() {
   }, [
     handleTogglePlay,
     handleSeek,
+    handleDuplicate,
     store,
     selectedClipIds,
     rippleEnabled,
@@ -1058,12 +1062,7 @@ export function App() {
           const ok = store.splitAtPlayhead(playhead);
           notify(ok ? 'Split clip at playhead' : 'Move playhead over a clip to split');
         }}
-        onDuplicate={() => {
-          if (selectedClipIds[0]) {
-            store.duplicateClip(selectedClipIds[0]);
-            notify('Duplicated clip');
-          }
-        }}
+        onDuplicate={handleDuplicate}
         onDelete={() => {
           store.deleteClips(selectedClipIds, rippleEnabled);
           notify(rippleEnabled ? 'Ripple deleted clip' : 'Deleted clip');
