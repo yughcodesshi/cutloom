@@ -811,9 +811,14 @@ export function App() {
     notify('Captured freeze frame clip', 'accent');
   };
 
-  const handleDetachAudio = (clipId: string) => {
+  const handleDetachAudio = async (clipId: string) => {
     const vClip = project.clips.find((c) => c.id === clipId);
     if (!vClip || vClip.kind !== 'video') return;
+    const sourceAsset = project.assets.find((asset) => asset.id === vClip.assetId);
+    const decodedAudio =
+      sourceAsset?.source === 'local' && sourceAsset.url
+        ? await decodeLocalAudioBuffer(sourceAsset.id, sourceAsset.url)
+        : null;
     const audioTrackId = findTrackId('audio');
     const aClip: TimelineClip = {
       id: generateId('clip'),
@@ -849,6 +854,13 @@ export function App() {
     };
     store.mutate((p) => ({
       ...p,
+      assets: decodedAudio
+        ? p.assets.map((asset) =>
+            asset.id === vClip.assetId
+              ? { ...asset, waveform: decodedAudio.waveform, duration: decodedAudio.buffer.duration }
+              : asset
+          )
+        : p.assets,
       clips: [
         ...p.clips.map((c) => (c.id === clipId ? { ...c, muted: true } : c)),
         aClip,
