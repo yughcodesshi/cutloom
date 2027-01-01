@@ -295,7 +295,14 @@ export function TimelinePanel({
       if (d && d.clipId && d.mode !== 'scrub') {
         const clip = project.clips.find((c) => c.id === d.clipId);
         if (clip) {
-          onUpdateClip(clip.id, { startTime: clip.startTime, duration: clip.duration }, false);
+          const changed =
+            clip.startTime !== d.origStart ||
+            clip.duration !== d.origDuration ||
+            clip.trimStart !== d.origTrimStart ||
+            clip.trackId !== d.origTrackId;
+          if (changed) {
+            onUpdateClip(clip.id, { startTime: clip.startTime, duration: clip.duration }, false);
+          }
         }
       }
       dragRef.current = null;
