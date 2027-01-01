@@ -877,7 +877,10 @@ export function TimelinePanel({
       {contextMenu && (
         <div
           className="modal-enter fixed z-50 w-44 rounded-lg border border-white/[0.12] bg-[#1a1a1d] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.6)]"
-          style={{ left: contextMenu.x, top: contextMenu.y }}
+          style={{
+            left: `min(${contextMenu.x}px, calc(100vw - 184px))`,
+            top: `min(${contextMenu.y}px, calc(100vh - 188px))`,
+          }}
         >
           <button
             type="button"
