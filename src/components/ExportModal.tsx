@@ -77,6 +77,7 @@ export function ExportModal({
   ).toFixed(1);
 
   const detectedMime = getSupportedMimeType(settings.format);
+  const mp4Fallback = settings.format === 'mp4' && !detectedMime.startsWith('video/mp4');
 
   const startExport = async () => {
     if (downloadResult) {
@@ -240,6 +241,11 @@ export function ExportModal({
                         </button>
                       ))}
                     </div>
+                    {mp4Fallback && (
+                      <p className="mt-1 text-[10px] text-[#f6c84c]" role="status">
+                        MP4 is unavailable in this browser. Export will use WebM.
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5">
