@@ -724,7 +724,18 @@ export function TimelinePanel({
                             e.preventDefault();
                             e.stopPropagation();
                             onSelectClips([clip.id]);
-                            setContextMenu({ x: e.clientX, y: e.clientY, clipId: clip.id });
+                            const menuWidth = 176;
+                            const menuHeight = 180;
+                            const margin = 8;
+                            const x = Math.max(
+                              margin,
+                              Math.min(e.clientX, window.innerWidth - menuWidth - margin)
+                            );
+                            const y = Math.max(
+                              margin,
+                              Math.min(e.clientY, window.innerHeight - menuHeight - margin)
+                            );
+                            setContextMenu({ x, y, clipId: clip.id });
                           }}
                           style={{
                             left: `${leftPx}px`,
