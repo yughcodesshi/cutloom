@@ -506,8 +506,7 @@ function drawTextClip(
   const boxW = maxLineW + padX * 2;
   const boxH = totalTextH + padY * 2;
 
-  const boxLeft =
-    style.align === 'left' ? -boxW / 2 : style.align === 'right' ? -boxW / 2 : -boxW / 2;
+  const boxLeft = style.align === 'left' ? 0 : style.align === 'right' ? -boxW : -boxW / 2;
   const textX =
     style.align === 'left'
       ? boxLeft + padX
@@ -524,7 +523,7 @@ function drawTextClip(
       style.bgRadius >= 500
         ? boxH / 2
         : style.bgRadius * scaleUnit;
-    roundRectPath(ctx, -boxW / 2, -boxH / 2, boxW, boxH, rad);
+    roundRectPath(ctx, boxLeft, -boxH / 2, boxW, boxH, rad);
     ctx.fill();
     ctx.restore();
   }
@@ -597,7 +596,8 @@ function drawTextClip(
 
   const bW = Math.max(boxW, 80 * scaleUnit) * clip.scale;
   const bH = Math.max(boxH, 40 * scaleUnit) * clip.scale;
-  return { clipId: clip.id, x: cx - bW / 2, y: cy - bH / 2, w: bW, h: bH };
+  const boundsLeft = style.align === 'left' ? 0 : style.align === 'right' ? -bW : -bW / 2;
+  return { clipId: clip.id, x: cx + boundsLeft, y: cy - bH / 2, w: bW, h: bH };
 }
 
 function drawShapeClip(
