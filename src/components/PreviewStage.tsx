@@ -79,6 +79,7 @@ export function PreviewStage({
 
   // Render logical canvas at crisp HD proportions
   const dims = getCanvasDimensions(project.aspectRatio, 720);
+  const projectDims = getCanvasDimensions(project.aspectRatio);
 
   useEffect(() => {
     if (canvasRefExternal) {
@@ -218,14 +219,23 @@ export function PreviewStage({
 
       {/* Transport bar */}
       <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-t border-white/[0.08] bg-[#141416] px-3 sm:px-4">
-        {/* Timecode readout */}
-        <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums sm:text-[12px]">
-          <span className="text-[#ededef]">
-            {formatTimecode(playhead, project.fps)}
-          </span>
-          <span className="hidden text-[#8a8a93] sm:inline">/</span>
-          <span className="hidden text-[#8a8a93] sm:inline">
-            {formatTimecode(totalDuration, project.fps)}
+        {/* Timecode and project format */}
+        <div className="shrink-0 font-mono text-[11px] tabular-nums sm:text-[12px]">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[#ededef]">
+              {formatTimecode(playhead, project.fps)}
+            </span>
+            <span className="hidden text-[#8a8a93] sm:inline">/</span>
+            <span className="hidden text-[#8a8a93] sm:inline">
+              {formatTimecode(totalDuration, project.fps)}
+            </span>
+          </div>
+          <span
+            className="hidden text-[11px] text-[#a1a1aa] lg:inline"
+            title="Project format (1080p base). Preview and export settings may differ."
+          >
+            <span className="sr-only">Project format: </span>
+            {projectDims.width}×{projectDims.height} · {project.fps}fps
           </span>
         </div>
 
