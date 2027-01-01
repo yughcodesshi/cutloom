@@ -950,6 +950,11 @@ export function App() {
         handleSeek(0);
       } else if (e.key === 'End') {
         handleSeek(totalDuration);
+      } else if (e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        const available = Math.max(320, window.innerWidth - 280 - 64);
+        setZoom(Math.round(Math.max(24, Math.min(180, available / Math.max(6, totalDuration + 2)))));
+        notify('Fit timeline to view');
       } else if (e.key === 'n' || e.key === 'N') {
         setSnapEnabled((s) => !s);
         notify(!snapEnabled ? 'Snapping on' : 'Snapping off');
