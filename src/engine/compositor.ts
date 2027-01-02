@@ -856,6 +856,9 @@ function applyPostEffect(
   ctx.restore();
 }
 
+// Keep separate reusable buffers for the preview and export canvases.
+const adjustmentBuffers = new WeakMap<HTMLCanvasElement, CanvasRenderingContext2D>();
+
 function applyAdjustmentFilter(
   ctx: CanvasRenderingContext2D,
   clip: TimelineClip,
@@ -865,8 +868,41 @@ function applyAdjustmentFilter(
   const preset = FILTER_PRESETS.find((f) => f.id === clip.filterPreset);
   if (!preset || preset.id === 'none') return;
   const intensity = clamp((clip.effectIntensity ?? 100) / 100, 0, 1);
-  if (intensity <= 0.01) return;
+  if (intensity === 0) return;
 
+  let layer = adjustmentBuffers.get(ctx.canvas);
+  if (!layer) {
+    layer = document.createElement('canvas').getContext('2d') ?? undefined;
+    if (layer) adjustmentBuffers.set(ctx.canvas, layer);
+  }
+
+  if (layer && 'filter' in layer) {
+    if (layer.canvas.width !== width) layer.canvas.width = width;
+    if (layer.canvas.height !== height) layer.canvas.height = height;
+
+    // Grade the composite at full strength, including the tint, before blending once.
+    layer.save();
+    layer.clearRect(0, 0, width, height);
+    layer.filter = preset.cssFilter;
+    layer.drawImage(ctx.canvas, 0, 0);
+    layer.filter = 'none';
+    if (preset.overlayTint) {
+      layer.globalCompositeOperation = preset.overlayBlend || 'soft-light';
+      layer.fillStyle = preset.overlayTint;
+      layer.fillRect(0, 0, width, height);
+    }
+    layer.restore();
+
+    ctx.save();
+    // The sampled pixels already include any camera shake.
+    ctx.resetTransform();
+    ctx.globalAlpha = intensity;
+    ctx.drawImage(layer.canvas, 0, 0);
+    ctx.restore();
+    return;
+  }
+
+  // Keep the existing approximations on browsers without Canvas 2D filters.
   ctx.save();
   if (preset.overlayTint) {
     ctx.globalCompositeOperation = preset.overlayBlend || 'soft-light';
